@@ -51,6 +51,17 @@ RUN pnpm ui:build
 
 ENV NODE_ENV=production
 
+# Install Tailscale (for gateway.tailscale.mode=serve in container).
+# Uses userspace networking so no privileged mode or /dev/net/tun is required.
+# Create /var/run/tailscale with open permissions so the node user can use it.
+USER root
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl ca-certificates && \
+    curl -fsSL https://tailscale.com/install.sh | sh && \
+    mkdir -p /var/run/tailscale && chmod 777 /var/run/tailscale && \
+    apt-get clean && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+USER node
+
 # Security hardening: Run as non-root user
 # The node:22-bookworm image includes a 'node' user (uid 1000)
 # This reduces the attack surface by preventing container escape via root privileges
@@ -58,6 +69,8 @@ USER node
 
 # Start gateway server with default config.
 # Binds to loopback (127.0.0.1) by default for security.
+# When TAILSCALE_AUTHKEY is set, the tailscale-gateway entrypoint starts tailscaled
+# and joins the tailnet before running the gateway (so gateway.tailscale.mode=serve works).
 #
 # For container platforms requiring external health checks:
 #   1. Set OPENCLAW_GATEWAY_TOKEN or OPENCLAW_GATEWAY_PASSWORD env var
