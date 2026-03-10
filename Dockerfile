@@ -135,6 +135,10 @@ COPY --from=runtime-assets --chown=node:node /app/extensions ./extensions
 COPY --from=runtime-assets --chown=node:node /app/skills ./skills
 COPY --from=runtime-assets --chown=node:node /app/docs ./docs
 
+# Tailscale entrypoint for gateway.tailscale.mode=serve (optional; compose overrides entrypoint).
+COPY scripts/docker-entrypoint-tailscale.sh ./scripts/docker-entrypoint-tailscale.sh
+RUN chmod 755 ./scripts/docker-entrypoint-tailscale.sh
+
 # Keep pnpm available in the runtime image for container-local workflows.
 # Use a shared Corepack home so the non-root `node` user does not need a
 # first-run network fetch when invoking pnpm.
