@@ -22,6 +22,14 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
   sleep 1
 done
 
-tailscale up --authkey="$TAILSCALE_AUTHKEY" --accept-dns=false
+TS_UP_ARGS="--authkey=$TAILSCALE_AUTHKEY --accept-dns=false"
+if [ -n "${TAILSCALE_HOSTNAME:-}" ]; then
+  TS_UP_ARGS="$TS_UP_ARGS --hostname=$TAILSCALE_HOSTNAME"
+fi
+
+tailscale up $TS_UP_ARGS
+if [ -n "${TAILSCALE_HOSTNAME:-}" ]; then
+  tailscale set --hostname="$TAILSCALE_HOSTNAME"
+fi
 
 exec "$@"
