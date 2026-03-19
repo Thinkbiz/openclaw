@@ -25,7 +25,7 @@ services:
     # group_add:
     #   - "${DOCKER_GID:-999}"
     ports:
-      - "${OPENCLAW_GATEWAY_PORT:-18789}:18789"
+      - "127.0.0.1:${OPENCLAW_GATEWAY_PORT:-18789}:18789"
     init: true
     restart: unless-stopped
     entrypoint: ["/app/scripts/docker-entrypoint-tailscale.sh"]
@@ -76,6 +76,34 @@ services:
     tty: true
     init: true
     entrypoint: ["node", "dist/index.js"]
+    depends_on:
+      - openclaw-gateway
+
+
+  autensa:
+    build:
+      context: ${OPENCLAW_WORKSPACE_DIR}/projects/autensa
+      dockerfile: Dockerfile
+    image: autensa:local
+    network_mode: "service:openclaw-gateway"
+    cap_drop:
+      - NET_RAW
+      - NET_ADMIN
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      HOME: /home/node
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_PATH: /app/data/mission-control.db
+    env_file:
+      - ${OPENCLAW_WORKSPACE_DIR}/projects/autensa/.env.local
+    volumes:
+      - ${OPENCLAW_WORKSPACE_DIR}:/home/node/.openclaw/workspace
+      - ${OPENCLAW_WORKSPACE_DIR}/projects/autensa/data:/app/data
+      - ${OPENCLAW_WORKSPACE_DIR}/projects/autensa/state:/home/node/.mission-control
+    init: true
+    restart: unless-stopped
     depends_on:
       - openclaw-gateway
 
